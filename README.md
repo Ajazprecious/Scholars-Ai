@@ -46,6 +46,23 @@ Never expose database, SMTP, JWT or AI provider secrets in `VITE_*` variables.
 - **Dashboard/accessibility:** per-user document list and completion, loading/error states, semantic controls, labels, keyboard-operable section/answer controls and live feedback.
 - **Authentication:** registration, email verification, login/logout, refresh sessions, password reset and Google sign-in.
 
+## Cloudflare Pages (frontend only)
+
+This repository includes a Cloudflare Pages configuration in `wrangler.toml` and an SPA fallback in `public/_redirects`. Deploy the repository root as a Pages project; do not deploy the `server/` directory as part of the static frontend.
+
+- Framework preset: **Vite**
+- Build command: `npm ci && npm run build`
+- Build output directory: `dist`
+- Root directory: `/`
+- Production environment variable: `VITE_API_URL` = the HTTPS origin of your separately hosted API, without a trailing slash.
+- Optional production environment variable: `VITE_GOOGLE_CLIENT_ID` = the Google OAuth web client ID.
+
+Set the same `VITE_API_URL` value for both Production and Preview if preview builds should use the live API. These are Vite build-time variables: changing them requires a new deployment. Never put database credentials, JWT secrets, SMTP credentials, or AI provider keys in frontend variables.
+
+The frontend and API are separate origins when `VITE_API_URL` points to another host. The API must allow the exact Cloudflare Pages/custom-domain origin through credentialed CORS, and its session cookies must be configured for secure cross-site use (`SameSite=None; Secure`) where required. Add the deployed frontend domain to Google OAuth's authorized JavaScript origins. Do not expect login, uploads, AI tutor, quizzes, or saved progress to work until the API is online and correctly configured.
+
+A GitHub Actions workflow at `.github/workflows/frontend-build.yml` runs `npm ci` and `npm run build` on pushes and pull requests to `main`.
+
 ## Deployment notes (Render or similar)
 1. Create a managed PostgreSQL database and set `DATABASE_URL` on the API service.
 2. Deploy `server/` as a Node web service with build/install command `npm install` and start command `npm start` (working directory `server`). Run `npm run db:migrate` once after setting the database URL.
